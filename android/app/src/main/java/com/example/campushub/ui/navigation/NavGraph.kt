@@ -14,18 +14,24 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -33,6 +39,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.campushub.data.prefs.TokenStore
+import com.example.campushub.data.remote.LoginRequest
+import com.example.campushub.data.remote.RetrofitClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,8 +72,12 @@ fun NavGraph(tokenStore: TokenStore) {
 
         composable(Routes.LOGIN) {
             val scope = rememberCoroutineScope()
+            var email by remember { mutableStateOf("") }
+            var password by remember { mutableStateOf("") }
+            var errorMsg by remember { mutableStateOf<String?>(null) }
+            var loading by remember { mutableStateOf(false) }
+
             // TEMPORARY: fake logins to test the role-based tabs.
-            // Replace with the real /login API call later.
             fun fakeLogin(role: String) {
                 scope.launch {
                     tokenStore.save("fake-token", role, "Test $role")
@@ -74,12 +86,62 @@ fun NavGraph(tokenStore: TokenStore) {
                     }
                 }
             }
+
+            fun realLogin() {
+                loading = true
+                errorMsg = null
+                scope.launch {
+                    try {
+                        val res = RetrofitClient.api(tokenStore)
+                            .login(LoginRequest(email.trim(), password))
+                        val body = res.body()
+                        if (res.isSuccessful && body?.success == true && body.data != null) {
+                            tokenStore.save(
+                                token = body.data.token,
+                                role = body.data.role,
+                                name = body.data.name
+                            )
+                            navController.navigate(Routes.HOME) {
+                                popUpTo(Routes.LOGIN) { inclusive = true }
+                            }
+                        } else {
+                            errorMsg = body?.message ?: "فشل تسجيل الدخول (${res.code()})"
+                        }
+                    } catch (e: Exception) {
+                        errorMsg = e.localizedMessage ?: "تعذر الاتصال بالسيرفر"
+                    } finally {
+                        loading = false
+                    }
+                }
+            }
+
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Login (placeholder)")
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+                Button(
+                    onClick = { realLogin() },
+                    enabled = !loading
+                ) {
+                    Text(if (loading) "Logging in..." else "Login")
+                }
+                errorMsg?.let { msg ->
+                    Text(text = msg, color = MaterialTheme.colorScheme.error)
+                }
                 Button(onClick = { fakeLogin("student") }) { Text("Login as student") }
                 Button(onClick = { fakeLogin("admin") }) { Text("Login as admin") }
                 Button(onClick = { navController.navigate(Routes.REGISTER) }) { Text("Register") }
