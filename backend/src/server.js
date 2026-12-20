@@ -14,7 +14,8 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.get('/', (req, res) => {
 res.json({ success: true, message: 'Campus Hub API running' });
 });
-
+app.use('/auth', require('./routes/auth.routes'));
+app.use('/users', require('./routes/users.routes'));
 // 404 for unknown routes
 app.use((req, res) => {
 res.status(404).json({ success: false, message: 'Route not found' });
