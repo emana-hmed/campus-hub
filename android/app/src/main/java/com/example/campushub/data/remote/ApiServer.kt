@@ -4,7 +4,13 @@ import retrofit2.http.PUT
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
-
+import retrofit2.http.Query
+import retrofit2.http.Path
+import retrofit2.http.Multipart
+import retrofit2.http.Part
+import retrofit2.http.DELETE
+import okhttp3.RequestBody
+import okhttp3.MultipartBody
 data class LoginRequest(
     val email: String,
     val password: String
@@ -36,6 +42,29 @@ data class UpdateProfileRequest(
     val phone: String? = null,
     val faculty: String? = null
 )
+data class CourseDto(
+    val id: Int,
+    val code: String,
+    val title: String,
+    val description: String? = null,
+    val faculty: String? = null,
+    val instructor_id: Int? = null
+)
+
+data class MaterialDto(
+    val id: Int,
+    val course_id: Int,
+    val title: String,
+    val type: String,
+    val file_path: String? = null,
+    val url: String? = null,
+    val uploaded_by: Int? = null
+)
+
+data class AddLinkMaterialRequest(
+    val title: String,
+    val url: String
+)
 interface ApiServer {
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): Response<ApiResponse<LoginResponse>>
@@ -46,4 +75,35 @@ interface ApiServer {
 
     @PUT("users/me")
     suspend fun updateMe(@Body body: UpdateProfileRequest): Response<ApiResponse<UserDto>>
+    @GET("courses")
+    suspend fun getCourses(@Query("q") q: String? = null): Response<ApiResponse<List<CourseDto>>>
+
+    @GET("courses/mine")
+    suspend fun getMyCourses(): Response<ApiResponse<List<CourseDto>>>
+
+    @GET("courses/{id}")
+    suspend fun getCourseById(@Path("id") id: Int): Response<ApiResponse<CourseDto>>
+
+    @GET("courses/{id}/materials")
+    suspend fun getMaterials(
+        @Path("id") courseId: Int,
+        @Query("q") q: String? = null
+    ): Response<ApiResponse<List<MaterialDto>>>
+
+    @Multipart
+    @POST("courses/{id}/materials")
+    suspend fun uploadMaterialFile(
+        @Path("id") courseId: Int,
+        @Part("title") title: RequestBody,
+        @Part file: MultipartBody.Part
+    ): Response<ApiResponse<Any>>
+
+    @POST("courses/{id}/materials")
+    suspend fun addMaterialLink(
+        @Path("id") courseId: Int,
+        @Body body: AddLinkMaterialRequest
+    ): Response<ApiResponse<Any>>
+
+    @DELETE("materials/{id}")
+    suspend fun deleteMaterial(@Path("id") id: Int): Response<ApiResponse<Any>>
 }

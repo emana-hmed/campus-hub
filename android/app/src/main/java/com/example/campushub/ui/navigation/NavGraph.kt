@@ -1,4 +1,9 @@
 package com.example.campushub.ui.navigation
+
+import androidx.compose.runtime.collectAsState
+import com.example.campushub.ui.courses.CoursesScreen
+import com.example.campushub.ui.courses.CourseDetailsScreen
+import com.example.campushub.ui.courses.UploadMaterialScreen
 import com.example.campushub.ui.profile.ProfileScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,11 +83,30 @@ fun NavGraph(tokenStore: TokenStore) {
             var errorMsg by remember { mutableStateOf<String?>(null) }
             var loading by remember { mutableStateOf(false) }
 
-            fun fakeLogin(role: String) {
+            fun quickLogin(email: String, password: String) {
+                loading = true
+                errorMsg = null
                 scope.launch {
-                    tokenStore.save("fake-token", role, "Test $role")
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    try {
+                        val res = RetrofitClient.api(tokenStore)
+                            .login(LoginRequest(email, password))
+                        val body = res.body()
+                        if (res.isSuccessful && body?.success == true && body.data != null) {
+                            tokenStore.save(
+                                token = body.data.token,
+                                role = body.data.role,
+                                name = body.data.name
+                            )
+                            navController.navigate(Routes.HOME) {
+                                popUpTo(Routes.LOGIN) { inclusive = true }
+                            }
+                        } else {
+                            errorMsg = body?.message ?: "فشل تسجيل الدخول (${res.code()})"
+                        }
+                    } catch (e: Exception) {
+                        errorMsg = e.localizedMessage ?: "Connection error"
+                    } finally {
+                        loading = false
                     }
                 }
             }
@@ -143,8 +167,10 @@ fun NavGraph(tokenStore: TokenStore) {
                 errorMsg?.let { msg ->
                     Text(text = msg, color = MaterialTheme.colorScheme.error)
                 }
-                Button(onClick = { fakeLogin("student") }) { Text("Login as student") }
-                Button(onClick = { fakeLogin("admin") }) { Text("Login as admin") }
+                Button(onClick = { quickLogin("test2@campus.com", "123456") }) { Text("Login as student") }
+                Button(onClick = { quickLogin("admin1@campus.com", "123456") }) { Text("Login as admin") }
+                //Button(onClick = { fakeLogin("student") }) { Text("Login as student") }
+               // Button(onClick = { fakeLogin("admin") }) { Text("Login as admin") }
                 Button(onClick = { navController.navigate(Routes.REGISTER) }) { Text("Register") }
             }
         }
@@ -219,7 +245,34 @@ fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
         ) {
             composable("announcements") { PlaceholderScreen("Announcements") }
             composable("timetable") { PlaceholderScreen("Timetable") }
-            composable("courses") { PlaceholderScreen("Courses") }
+            composable("courses") {
+                CoursesScreen(
+                    tokenStore = tokenStore,
+                    onOpenCourse = { courseId ->
+                        tabNav.navigate("course/$courseId")
+                    }
+                )
+            }
+            composable("course/{courseId}") { backStackEntry ->
+                val courseId = backStackEntry.arguments?.getString("courseId")?.toIntOrNull() ?: 0
+                val role by tokenStore.role.collectAsState(initial = null)
+                CourseDetailsScreen(
+                    tokenStore = tokenStore,
+                    courseId = courseId,
+                    role = role,
+                    onBack = { tabNav.popBackStack() },
+                    onUploadClick = { tabNav.navigate("upload/$courseId") }
+                )
+            }
+            composable("upload/{courseId}") { backStackEntry ->
+                val courseId = backStackEntry.arguments?.getString("courseId")?.toIntOrNull() ?: 0
+                UploadMaterialScreen(
+                    tokenStore = tokenStore,
+                    courseId = courseId,
+                    onSuccess = { tabNav.popBackStack() },
+                    onBack = { tabNav.popBackStack() }
+                )
+            }
             composable("events") { PlaceholderScreen("Events") }
             composable("profile") {
                 ProfileScreen(
