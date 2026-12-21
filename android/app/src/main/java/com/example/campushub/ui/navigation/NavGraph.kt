@@ -1,5 +1,5 @@
 package com.example.campushub.ui.navigation
-
+import com.example.campushub.ui.profile.ProfileScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -222,14 +222,10 @@ fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
             composable("courses") { PlaceholderScreen("Courses") }
             composable("events") { PlaceholderScreen("Events") }
             composable("profile") {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("Profile (role: ${role ?: "-"})")
-                    Button(onClick = onLogout) { Text("Logout") }
-                }
+                ProfileScreen(
+                    tokenStore = tokenStore,
+                    onLogout = onLogout
+                )
             }
             composable("admin") { PlaceholderScreen("Admin") }
         }
