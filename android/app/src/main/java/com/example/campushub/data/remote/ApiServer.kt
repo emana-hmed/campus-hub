@@ -14,8 +14,16 @@ data class LoginResponse(
     val role: String,
     val name: String
 )
-
+data class RegisterRequest(
+    val full_name: String,
+    val email: String,
+    val password: String,
+    val role: String,
+    val faculty: String
+)
 interface ApiServer {
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): Response<ApiResponse<LoginResponse>>
+    @POST("auth/register")
+    suspend fun register(@Body body: RegisterRequest): Response<ApiResponse<Any>>
 }

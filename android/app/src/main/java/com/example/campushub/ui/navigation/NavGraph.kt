@@ -41,6 +41,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.campushub.data.prefs.TokenStore
 import com.example.campushub.data.remote.LoginRequest
 import com.example.campushub.data.remote.RetrofitClient
+import com.example.campushub.ui.auth.RegisterScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -77,7 +78,6 @@ fun NavGraph(tokenStore: TokenStore) {
             var errorMsg by remember { mutableStateOf<String?>(null) }
             var loading by remember { mutableStateOf(false) }
 
-            // TEMPORARY: fake logins to test the role-based tabs.
             fun fakeLogin(role: String) {
                 scope.launch {
                     tokenStore.save("fake-token", role, "Test $role")
@@ -99,7 +99,8 @@ fun NavGraph(tokenStore: TokenStore) {
                             tokenStore.save(
                                 token = body.data.token,
                                 role = body.data.role,
-                                name = body.data.name
+                                name = body.
+                                data.name
                             )
                             navController.navigate(Routes.HOME) {
                                 popUpTo(Routes.LOGIN) { inclusive = true }
@@ -149,14 +150,11 @@ fun NavGraph(tokenStore: TokenStore) {
         }
 
         composable(Routes.REGISTER) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Register (placeholder)")
-                Button(onClick = { navController.popBackStack() }) { Text("Back to login") }
-            }
+            RegisterScreen(
+                tokenStore = tokenStore,
+                onRegisterSuccess = { navController.navigate(Routes.LOGIN) },
+                onBackToLogin = { navController.popBackStack() }
+            )
         }
 
         composable(Routes.HOME) {
@@ -182,7 +180,6 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
     val tabNav = rememberNavController()
     val role by tokenStore.role.collectAsState(initial = null)
-
     val tabs = buildList {
         add(Tab("announcements", "Announcements", Icons.Default.Campaign))
         add(Tab("timetable", "Timetable", Icons.Default.Schedule))
