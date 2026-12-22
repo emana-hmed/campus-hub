@@ -259,7 +259,6 @@ fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
                 CourseDetailsScreen(
                     tokenStore = tokenStore,
                     courseId = courseId,
-                    role = role,
                     onBack = { tabNav.popBackStack() },
                     onUploadClick = { tabNav.navigate("upload/$courseId") }
                 )

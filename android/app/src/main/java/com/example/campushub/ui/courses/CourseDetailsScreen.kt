@@ -1,6 +1,5 @@
 package com.example.campushub.ui.courses
 
-import kotlinx.coroutines.flow.first
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -23,7 +22,6 @@ import kotlinx.coroutines.launch
 fun CourseDetailsScreen(
     tokenStore: TokenStore,
     courseId: Int,
-    role: String?,
     onBack: () -> Unit,
     onUploadClick: () -> Unit
 ) {
@@ -34,11 +32,7 @@ fun CourseDetailsScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var role by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        role = tokenStore.role.first()
-    }
     fun load() {
         loading = true
         errorMsg = null
@@ -76,9 +70,8 @@ fun CourseDetailsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = onBack) { Text("< Back") }
-
-                Button(onClick = onUploadClick) { Text("Upload") }
-            }
+            Button(onClick = onUploadClick) { Text("Upload") }
+        }
 
         if (course != null) {
             Text(course!!.title, style = MaterialTheme.typography.headlineMedium)
@@ -114,23 +107,46 @@ fun CourseDetailsScreen(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(materials, key = { it.id }) { m ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (m.type == "link" && !m.url.isNullOrEmpty()) {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(m.url))
-                                        context.startActivity(intent)
-                                    } else if (m.type == "file" && !m.file_path.isNullOrEmpty()) {
-                                        val fullUrl = RetrofitClient.BASE_URL.trimEnd('/') + m.file_path
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fullUrl))
-                                        context.startActivity(intent)
-                                    }
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            if (m.type == "link" && !m.url.isNullOrEmpty()) {
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(m.url))
+                                                context.startActivity(intent)
+                                            } else if (m.type == "file" && !m.file_path.isNullOrEmpty()) {
+                                                val fullUrl = RetrofitClient.BASE_URL.trimEnd('/') + m.file_path
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fullUrl))
+                                                context.startActivity(intent)
+                                            }
+                                        }
+                                ) {
+                                    Text(m.title, style = MaterialTheme.typography.titleMedium)
+                                    Text("Type: ${m.type}")
                                 }
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(m.title, style = MaterialTheme.typography.titleMedium)
-                                Text("Type: ${m.type}")
+
+                                TextButton(
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                val res = RetrofitClient.api(tokenStore).deleteMaterial(m.id)
+                                                if (res.isSuccessful) {
+                                                    load()
+                                                }
+                                            } catch (_: Exception) {}
+                                        }
+                                    }
+                                ) {
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                }
                             }
                         }
                     }
