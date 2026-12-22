@@ -106,4 +106,38 @@ interface ApiServer {
 
     @DELETE("materials/{id}")
     suspend fun deleteMaterial(@Path("id") id: Int): Response<ApiResponse<Any>>
+    @GET("announcements")
+    suspend fun getAnnouncements(
+        @Query("courseId") courseId: Int? = null,
+        @Query("faculty") faculty: String? = null,
+        @Query("q") q: String? = null
+    ): Response<ApiResponse<List<AnnouncementDto>>>
+
+    @GET("announcements/{id}")
+    suspend fun getAnnouncementById(@Path("id") id: Int): Response<ApiResponse<AnnouncementDto>>
+
+    @POST("announcements")
+    suspend fun createAnnouncement(@Body body: CreateAnnouncementRequest): Response<ApiResponse<Any>>
+
+    @POST("announcements/{id}/read")
+    suspend fun markAnnouncementRead(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    @GET("announcements/unread-count")
+    suspend fun getUnreadCount(@Query("since") since: String? = null): Response<ApiResponse<UnreadCountResponse>>
+    @GET("timetable")
+    suspend fun getTimetable(): Response<ApiResponse<List<TimetableSlotDto>>>
+
+    @GET("events")
+    suspend fun getEvents(): Response<ApiResponse<List<EventDto>>>
+
+    @GET("events/{id}")
+    suspend fun getEventById(@Path("id") id: Int): Response<ApiResponse<EventDto>>
+
+    @POST("events/{id}/rsvp")
+    suspend fun rsvp(@Path("id") id: Int, @Body body: Map<String,String>): Response<ApiResponse<Any>>
+    @GET("grades")
+    suspend fun getMyGrades(): Response<ApiResponse<List<GradeDto>>>
+
+    @GET("admin/stats")
+    suspend fun getAdminStats(): Response<ApiResponse<AdminStatsDto>>
 }

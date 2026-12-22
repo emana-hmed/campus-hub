@@ -21,7 +21,13 @@ class TokenStore(context: Context) {
     val token: Flow<String?> = store.data.map { it[TOKEN] }
     val role: Flow<String?> = store.data.map { it[ROLE] }
     val name: Flow<String?> = store.data.map { it[NAME] }
+    private val LAST_CHECK = stringPreferencesKey("last_check")
 
+    val lastCheck: Flow<String?> = store.data.map { it[LAST_CHECK] }
+
+    suspend fun saveLastCheck(iso: String) {
+        store.edit { it[LAST_CHECK] = iso }
+    }
     suspend fun save(token: String, role: String, name: String) {
         store.edit {
             it[TOKEN] = token

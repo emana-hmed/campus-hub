@@ -1,5 +1,12 @@
 package com.example.campushub.ui.navigation
-
+import com.example.campushub.ui.grades.MyGradesScreen
+import com.example.campushub.ui.admin.AdminDashboardScreen
+import com.example.campushub.ui.timetable.TimetableScreen
+import com.example.campushub.ui.events.EventsScreen
+import com.example.campushub.ui.events.EventDetailsScreen
+import com.example.campushub.ui.announcements.AnnouncementsScreen
+import com.example.campushub.ui.announcements.AnnouncementDetailsScreen
+import com.example.campushub.ui.announcements.CreateEditAnnouncementScreen
 import androidx.compose.runtime.collectAsState
 import com.example.campushub.ui.courses.CoursesScreen
 import com.example.campushub.ui.courses.CourseDetailsScreen
@@ -243,8 +250,25 @@ fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
             startDestination = "announcements",
             modifier = Modifier.padding(padding)
         ) {
-            composable("announcements") { PlaceholderScreen("Announcements") }
-            composable("timetable") { PlaceholderScreen("Timetable") }
+            composable("announcements") {
+                AnnouncementsScreen(
+                    tokenStore = tokenStore,
+                    onOpenDetails = { id -> tabNav.navigate("announcement/$id") },
+                    onCreate = { tabNav.navigate("announcement/create") }
+                )
+            }
+            composable("announcement/{id}") { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id")?.toIntOrNull() ?: 0
+                AnnouncementDetailsScreen(tokenStore, id, onBack = { tabNav.popBackStack() })
+            }
+            composable("announcement/create") {
+                CreateEditAnnouncementScreen(
+                    tokenStore = tokenStore,
+                    onSuccess = { tabNav.popBackStack() },
+                    onBack = { tabNav.popBackStack() }
+                )
+            }
+            composable("timetable") { TimetableScreen(tokenStore = tokenStore) }
             composable("courses") {
                 CoursesScreen(
                     tokenStore = tokenStore,
@@ -272,14 +296,21 @@ fun HomeScreen(tokenStore: TokenStore, onLogout: () -> Unit) {
                     onBack = { tabNav.popBackStack() }
                 )
             }
-            composable("events") { PlaceholderScreen("Events") }
+            composable("events") {
+                EventsScreen(tokenStore = tokenStore, onOpenEvent = { id -> tabNav.navigate("event/$id") })
+            }
+            composable("event/{id}") { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id")?.toIntOrNull() ?: 0
+                EventDetailsScreen(tokenStore, id, onBack = { tabNav.popBackStack() })
+            }
             composable("profile") {
                 ProfileScreen(
                     tokenStore = tokenStore,
                     onLogout = onLogout
                 )
             }
-            composable("admin") { PlaceholderScreen("Admin") }
+            composable("admin") { AdminDashboardScreen(tokenStore = tokenStore) }
+            composable("mygrades") { MyGradesScreen(tokenStore = tokenStore) }
         }
     }
 }
